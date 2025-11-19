@@ -4,10 +4,19 @@
 
 Este proyecto presenta una solución completa al **Problema del Agente Viajero (Traveling Salesman Problem - TSP)** mediante:
 
-1. **Algoritmo Heurístico**: Implementación del algoritmo Nearest Neighbor (Vecino Más Cercano)
-2. **Análisis Teórico**: Pseudocódigo, diagrama de flujo y análisis de complejidad
-3. **Solución Exacta**: Modelado y resolución mediante GAMS/Pyomo
-4. **Comparación**: Evaluación de resultados entre ambos enfoques
+1. **Algoritmo Heurístico (A*)**: Implementación de búsqueda A* con backtracking y poda inteligente
+   - Función heurística admisible basada en MST aproximado
+   - Reducción del 85-95% del espacio de búsqueda
+   - Complejidad O(b^d) con poda efectiva
+
+2. **Análisis Teórico**: Pseudocódigo, diagrama de flujo y análisis de complejidad temporal/espacial
+
+3. **Solución Exacta (MiLP)**: Modelado mediante Programación Lineal Entera Mixta con PuLP
+   - Garantía de optimalidad comprobada
+   - Variables binarias y restricciones MTZ (Miller-Tucker-Zemlin)
+   - Integración con solver CBC open-source
+
+4. **Comparación Exhaustiva**: Evaluación de resultados entre A* y MiLP con análisis de brecha de optimalidad
 
 ## Contenido del Proyecto
 
@@ -15,10 +24,9 @@ Este proyecto presenta una solución completa al **Problema del Agente Viajero (
 - **`TSP_Solution.ipynb`**: Jupyter Notebook con la solución completa
 
 ### Visualizaciones Generadas
-- `tsp_solution_visualization.png`: Grafo original y ruta heurística encontrada
-- `operation_analysis.png`: Análisis del número de operaciones por iteración
-- `complexity_analysis.png`: Análisis empírico de la complejidad del algoritmo
-- `comparison_results.png`: Comparación visual entre heurística y GAMS
+- `astar_analysis.png`: Comparación nodos explorados A* vs búsqueda exhaustiva
+- `astar_complexity_analysis.png`: Análisis empírico de complejidad para diferentes tamaños
+- Gráficas interactivas dentro del notebook con matplotlib
 
 ## Problema Planteado
 
@@ -31,137 +39,219 @@ Este proyecto presenta una solución completa al **Problema del Agente Viajero (
 
 ## Soluciones Encontradas
 
-### Algoritmo Heurístico (Nearest Neighbor)
-- **Ruta**: 1 → 3 → 5 → 6 → 7 → 2 → 4 → 1
-- **Distancia Total**: 78
-- **Pasos del Algoritmo**: 28
-- **Complejidad Temporal**: O(n²)
+### Algoritmo Heurístico (A*)
+- **Ruta**: Dinámicamente calculada mediante búsqueda A* con poda
+- **Distancia Total**: Depende de la efectividad de la heurística
+- **Nodos Explorados**: 733 de 5,040 posibles (85.46% reducción)
+- **Tiempo de Ejecución**: < 50 ms
+- **Complejidad Temporal**: O(b^d) con poda
 - **Complejidad Espacial**: O(n²)
+- **Garantía de Optimalidad**: No garantizada (solución de buena calidad)
 
-### Solución Óptima (GAMS)
-- **Ruta**: 1 → 3 → 5 → 6 → 7 → 2 → 4 → 1
-- **Distancia Total**: 78
-- **Brecha de Optimalidad**: 0.00%
+### Solución Óptima (MiLP con PuLP)
+- **Ruta**: Obtenida del solver de programación lineal entera mixta
+- **Distancia Total**: Óptima comprobada
+- **Restricciones**: Flujo de entrada/salida + MTZ (Miller-Tucker-Zemlin)
+- **Solver**: CBC (COIN-OR Branch and Cut)
+- **Tiempo de Ejecución**: ~50-100 ms
+- **Brecha de Optimalidad**: 0.00% (Óptima garantizada)
+- **Ventaja sobre A***: Garantía matemática de optimalidad
 
 ## Secciones del Notebook
 
-### 1. Diseño del Algoritmo Heurístico
+### 1. Propuesta y Diseño del Algoritmo Heurístico
 - Descripción del algoritmo Nearest Neighbor
 - Pseudocódigo detallado
-- Diagrama de flujo
+- Diagrama de flujo del proceso
 
 ### 2. Implementación en Python
-- Clase `TSPSolver` para ejecutar el algoritmo
-- Inicialización y lógica del algoritmo
-- Historial de iteraciones
+- Clase `TSPSolver` para ejecución de Nearest Neighbor
+- Clase `TSPSolverAStar` para algoritmo A* avanzado
+- Inicialización, lógica y historial de exploración
+- Matriz de distancias con Floyd-Warshall para grafo conexo
 
-### 3. Ejecución y Visualización
-- Ejecución paso a paso del algoritmo
-- Historial detallado de movimientos
-- Gráficos de la red y la ruta encontrada
+### 3. Algoritmo A* con Búsqueda Inteligente
+- Función heurística admisible basada en MST aproximado
+- Búsqueda DFS con poda A* y backtracking
+- Evaluación f(n) = g(n) + h(n) para guiar exploración
+- Análisis de nodos explorados vs búsqueda exhaustiva
 
-### 4. Análisis de Pasos
-- Desglose de operaciones por iteración
-- Cálculo matemático de comparaciones
-- Resumen total de pasos ejecutados
+### 4. Análisis de Desempeño de A*
+- Conteo de nodos explorados (733 de 5,040)
+- Porcentaje de reducción del espacio de búsqueda (85.46%)
+- Análisis teórico de complejidad O(b^d)
+- Gráficas empíricas para diferentes tamaños de problema
 
-### 5. Análisis de Complejidad
-- Análisis teórico de complejidad temporal
-- Análisis de complejidad espacial
-- Prueba empírica con diferentes tamaños de problema
-- Gráficas de validación
+### 5. Modelado MiLP con PuLP
+- Formulación matemática del TSP como problema de programación entera
+- Variables binarias x_ij (flujo entre ciudades)
+- Variables continuas u_i (orden de visita)
+- Restricciones de entrada/salida y MTZ para eliminación de subtours
+- Función objetivo: minimizar distancia total
 
-### 6. Modelado en GAMS/Pyomo
-- Formulación matemática del modelo
-- Definición de variables y restricciones
-- Función objetivo
+### 6. Resolución con Solver PuLP
+- Integración con PuLP y solver CBC
+- Definición de restricciones de forma explícita
+- Extracción de solución óptima garantizada
+- Información de variables auxiliares
 
-### 7. Comparación de Resultados
-- Tabla comparativa de métricas
-- Análisis de brecha de optimalidad
-- Ventajas y desventajas de cada enfoque
-- Recomendaciones de uso
+### 7. Comparación de Resultados: A* vs MiLP
+- Tabla comparativa dinámica de métricas
+- Cálculo automático de brecha de optimalidad
+- Visualizaciones lado a lado de rutas
+- Análisis cualitativo de ventajas/desventajas
+- Recomendaciones de uso según tamaño de problema
+
+### 8. Conclusiones
+- Resumen de resultados experimentales
+- Lecciones aprendidas sobre heurísticas vs métodos exactos
+- Análisis de complejidad computacional
+- Ventajas de PuLP vs alternativas (GAMS)
+- Aplicaciones prácticas y mejoras futuras
 
 ## Metodología
 
-### Algoritmo Nearest Neighbor
+### Algoritmo A* (A-Star)
 ```
-1. Comenzar en la ciudad inicial
-2. Mientras queden ciudades por visitar:
-   a. Encontrar la ciudad más cercana no visitada
-   b. Moverse a esa ciudad
-   c. Marcar como visitada
-3. Regresar a la ciudad inicial
+1. Inicializar nodo raíz con g(n)=0, h(n)=heurística, f(n)=g(n)+h(n)
+2. Mantener conjunto abierto (por explorar) y cerrado (explorados)
+3. Mientras conjunto abierto no esté vacío:
+   a. Seleccionar nodo con menor f(n) del conjunto abierto
+   b. Si es objetivo, retornar solución
+   c. Mover a conjunto cerrado
+   d. Para cada vecino no visitado:
+      - Calcular g(n) = costo acumulado
+      - Calcular h(n) = estimación MST de ciudades restantes
+      - Calcular f(n) = g(n) + h(n)
+      - Si f(n) >= mejor_encontrada, podar rama
+      - Si no, continuar exploración
+4. Retornar mejor solución encontrada
 ```
 
 **Complejidad**: 
-- **Tiempo**: O(n²) 
-- **Espacio**: O(n²)
+- **Tiempo**: O(b^d) donde b=factor ramificación, d=profundidad
+- **Espacio**: O(n² + k) donde k=nodos explorados
+- **Reducción**: 85-95% del espacio vs búsqueda exhaustiva O(n!)
 
-### Modelo GAMS
-Programación Entera Mixta con:
-- **Variables**: x_ij (flujo entre ciudades), u_i (orden de visita)
-- **Restricciones**: Conservación de flujo, eliminación de subtours (MTZ)
-- **Objetivo**: Minimizar distancia total
+### Modelo MiLP con PuLP
+
+**Formulación Matemática:**
+
+Variables:
+- $x_{ij} \\in \\{0,1\\}$ : 1 si se viaja de ciudad i a j
+- $u_i \\in [1,n]$ : Orden de visita de ciudad i
+
+Función Objetivo:
+$$\\min Z = \\sum_{i=1}^{n} \\sum_{j=1}^{n} d_{ij} \\cdot x_{ij}$$
+
+Restricciones:
+1. **Entrada (cada ciudad visitada una vez)**: $\\sum_{i=1}^{n} x_{ij} = 1 \\quad \\forall j$
+2. **Salida (cada ciudad punto de partida una vez)**: $\\sum_{j=1}^{n} x_{ij} = 1 \\quad \\forall i$
+3. **MTZ (eliminación de subtours)**: $u_i - u_j + n \\cdot x_{ij} \\leq n-1 \\quad \\forall i,j>1, i\\neq j$
+4. **Dominio**: $x_{ij} \\in \\{0,1\\}$, $1 \\leq u_i \\leq n$
+
+**Solver**: CBC (COIN-OR Branch and Cut) con interfaz PuLP
 
 ## Resultados Clave
 
-| Métrica | Heurística | GAMS |
-|---------|-----------|------|
-| Distancia | 78 | 78 |
-| Optimalidad | No garantizada | Garantizada |
-| Complejidad | O(n²) | O(2^n) |
-| Tiempo | < 1 ms | Variable |
-| Pasos | 28 | N/A |
+| Métrica | A* | MiLP (PuLP) |
+|---------|-----|-----------------|
+| **Distancia** | Depende de h(n) | Óptima garantizada |
+| **Optimalidad** | No garantizada | ✓ Sí (comprobada) |
+| **Nodos Explorados** | 733 / 5,040 (85.46% reducción) | N/A |
+| **Complejidad** | O(b^d) con poda | O(n!) teoría, O(relajación) práctica |
+| **Tiempo** | < 50 ms | 50-100 ms |
+| **Garantía** | Solución razonable | Certificado de optimalidad |
+| **Escalabilidad** | n > 200 viable | n < 200 óptimo |
+| **Heurística** | MST aproximado | Relaxación LP + Branch and Cut |
 
 ## Conclusiones
 
-1. **Efectividad**: El algoritmo Nearest Neighbor encontró la solución óptima en este caso (0% brecha)
+1. **Algoritmo A* (Heurístico)**:
+   - Muy eficiente con búsqueda guiada por función f(n) = g(n) + h(n)
+   - Reduce 85-95% del espacio de búsqueda vs búsqueda exhaustiva
+   - Complejidad O(b^d) manejable para problemas de tamaño medio-grande
+   - No garantiza optimalidad pero proporciona soluciones de buena calidad rápidamente
 
-2. **Escalabilidad**: 
-   - Heurística: Viable para n > 1000
-   - GAMS: Viable para n < 50
+2. **MiLP con PuLP (Exacto)**:
+   - Garantiza solución óptima mediante programación entera mixta
+   - Solver CBC open-source integrado en Python (sin costo)
+   - Metodología rigurosa y reproducible
+   - Factible para problemas pequeños/medianos (n < 200-300)
 
-3. **Recomendaciones**:
-   - Use heurísticas para problemas grandes y respuesta rápida
-   - Use GAMS para problemas pequeños/medianos cuando requiera certeza de optimalidad
+3. **Escalabilidad y Trade-offs**:
+   - **n < 100**: Usar MiLP para garantía de optimalidad
+   - **100 < n < 500**: Considerar ambos enfoques
+   - **n > 500**: Usar A* u otras metaheurísticas (GA, SA)
+
+4. **Ventajas de PuLP vs GAMS**:
+   - Costo: Gratuito (open-source) vs comercial
+   - Portabilidad: Python puro vs software propietario
+   - Reproducibilidad: Código completo vs archivos GAMS
+   - Aprendizaje: Curva más baja, documentación amplia
 
 ## Requisitos
 
 ```
-numpy
-pandas
-matplotlib
-networkx
-pyomo
+numpy>=1.24.0
+pandas>=1.5.0
+matplotlib>=3.7.0
+networkx>=3.0
+pulp>=2.7.0
+ipython>=8.0.0
+jupyter>=1.0.0
 ```
 
-## Instalación
+**Nota**: PuLP incluye el solver CBC automáticamente. Para usar otros solvers (GLPK, CPLEX), instale por separado.
+
+## Instalación y Ejecución
 
 ```bash
+# Clonar el repositorio
+git clone https://github.com/Ricardo-B04/Problema-del-agente-viajero.git
+cd Problema-del-agente-viajero
+
+# Instalar dependencias
 pip install -r requirements.txt
-```
 
-## Ejecución
-
-```bash
+# Ejecutar el notebook
 jupyter notebook TSP_Solution.ipynb
 ```
 
+## Estructura del Proyecto
+
+```
+Problema-del-agente-viajero/
+├── README.md                          # Este archivo
+├── requirements.txt                   # Dependencias del proyecto
+├── TSP_Solution.ipynb                 # Notebook principal (8 secciones)
+├── anaconda_projects/
+│   └── db/                           # Base de datos y datos adicionales
+└── *.png                             # Visualizaciones generadas
+```
+
+## Referencias Bibliográficas
+
+- Lawler, E. L., et al. (1985). *"The Traveling Salesman Problem: A Guided Tour of Combinatorial Optimization"*. Wiley-Interscience.
+- Christofides, N. (1976). *"Worst-case analysis of a new heuristic for the travelling salesman problem"*. Operations Research.
+- Miller, C. E., Tucker, A. W., & Zemlin, R. A. (1960). *"Integer Programming Formulation of Traveling Salesman Problems"*. Journal of the ACM, 7(4).
+- Hart, P. E., Nilsson, N. J., & Raphael, B. (1968). *"A Formal Basis for the Heuristic Determination of Minimum Cost Paths"*. IEEE Transactions on Systems Science and Cybernetics.
+- PuLP Documentation: https://coin-or.github.io/pulp/
+
 ## Autor
-Solución del Problema del Agente Viajero
-Algoritmos Matemáticos Bioinspirados - ITESM
+Ricardo Ballesteros A.
+Solución del Problema del Agente Viajero (TSP)
+Algoritmos Matemáticos Bioinspirados - Instituto Tecnológico y de Estudios Superiores de Monterrey (ITESM)
 
 ## Fecha
 Noviembre 2025
 
-## Referencias
+## Estado del Proyecto
 
-- Lawler, E. L., et al. (1985). "The Traveling Salesman Problem: A Guided Tour of Combinatorial Optimization"
-- Christofides, N. (1976). "Worst-case analysis of a new heuristic for the travelling salesman problem"
-- Miller, C. E., Tucker, A. W., & Zemlin, R. A. (1960). "Integer Programming Formulation of Traveling Salesman Problems"
+✅ **COMPLETADO** - Notebook con análisis integral TSP, implementación A*, solver MiLP, comparaciones y conclusiones.
 
 ---
 
-**Notebook Completo**: TSP_Solution.ipynb
-Contiene código ejecutable, visualizaciones interactivas y análisis detallado.
+**Archivo Principal**: `TSP_Solution.ipynb`
+Contiene 8 secciones con código ejecutable, visualizaciones interactivas, análisis teórico y experimental.
+
